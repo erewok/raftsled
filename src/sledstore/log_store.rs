@@ -100,9 +100,12 @@ where
                 break;
             }
 
-            let entry: EntryOf<C> = bincode::serde::decode_from_slice(&val, get_bincode_config())
+            let entry: EntryOf<C> = bincode::serde::decode_from_slice(val.as_ref(), get_bincode_config())
                 .map(|t| t.0)
-                .map_err(read_logs_err)?;
+                .map_err(|e| {
+                    tracing::error!("Failed to get_log_state, {}", &e);
+                    read_logs_err(e)
+                })?;
 
             assert_eq!(id, entry.index());
 
@@ -129,9 +132,12 @@ where
             Some(Err(e)) => return Err(read_logs_err(e)),
             Some(Ok((res, _))) => {
                 let entry: EntryOf<C> =
-                    bincode::serde::decode_from_slice(&res, get_bincode_config())
+                    bincode::serde::decode_from_slice(res.as_ref(), get_bincode_config())
                         .map(|t| t.0)
-                        .map_err(read_logs_err)?;
+                        .map_err(|e| {
+                            tracing::error!("Failed to get_log_state, {}", &e);
+                            read_logs_err(e)
+                        })?;
                 Some(entry.log_id())
             }
         };
